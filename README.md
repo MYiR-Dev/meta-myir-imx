@@ -6,16 +6,16 @@ for the release: https://www.nxp.com/docs/en/user-guide/UG10164.pdf.
 
 ## Layers
 
-The repository https://github.com/nxp-imx/meta-imx contains multiple Yocto Project layers supporting
-Linux development for the NXP i.MX Series 6 through 9.
+The MYIR repository contains Yocto Project layers derived from
+[NXP meta-imx](https://github.com/nxp-imx/meta-imx).
 
 | Layer            | Purpose               |
 |------------------|-----------------------|
-| meta-imx-bsp     | Board Support Package |
-| meta-imx-cockpit | eCockpit              |
-| meta-imx-ml      | Machine Learning      |
-| meta-imx-sdk     | Distro                |
-| meta-imx-v2x     | Vehicle-to-Everything |
+| meta-myir-bsp     | Board Support Package |
+| meta-myir-cockpit | eCockpit              |
+| meta-myir-ml      | Machine Learning      |
+| meta-myir-sdk     | Distro                |
+| meta-myir-v2x     | Vehicle-to-Everything |
 
 ## Supported Boards
 
@@ -77,12 +77,14 @@ $ repo sync
 
 ### Setup a Yocto Project build folder
 
-To setup a new build folder called `build`, run i.MX Linux Yocto Project Setup:
+With this checkout at `sources/meta-myir`, run the MYIR setup script from the
+Yocto workspace root. Use a separate build folder for each BSP because the
+MYIR and NXP layers share BitBake collection names and recipes.
 ```
-$ [MACHINE=<machine>] [DISTRO=<distro>] source ./imx-setup-release.sh -b build
+$ [MACHINE=<machine>] [DISTRO=<distro>] source sources/meta-myir/tools/myir-setup-release.sh -b build-myir
 ```
 where
-- `<machine>` -- machine configure name (default: `imx6qsabresd`)
+- `<machine>` -- machine configuration name (default: `imx6qpsabresd`)
 - `<distro>`  -- distro name (default: `fsl-imx-xwayland`)
 
 #### End User License Agreement

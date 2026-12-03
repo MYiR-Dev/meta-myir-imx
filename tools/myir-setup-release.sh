@@ -19,8 +19,6 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
-. sources/meta-imx/tools/setup-utils.sh
-
 CWD=`pwd`
 PROGNAME="setup-environment"
 exit_message ()
@@ -33,23 +31,23 @@ exit_message ()
 usage()
 {
     echo ""
-    echo "Usage: source imx-setup-release.sh [OPTIONS]"
+    echo "Usage: source sources/meta-myir/tools/myir-setup-release.sh [OPTIONS]"
     echo ""
     echo "Optional parameters:"
-    echo "  -b BUILD_DIR    Specify build directory (default: 'build')"
+    echo "  -b BUILD_DIR    Specify build directory (default: 'build-myir')"
     echo "  -h              Display this help message"
     echo ""
     echo "Supported machines:"
     ls sources/meta-freescale/conf/machine/*.conf \
-       sources/meta-imx/meta-imx-bsp/conf/machine/*.conf 2>/dev/null \
-        | egrep "/(imx6|imx7|imx8|imx9).*conf$" \
+       sources/meta-myir/meta-myir-bsp/conf/machine/*.conf 2>/dev/null \
+        | egrep "/(imx6|imx7|imx8|imx9|myd-).*conf$" \
         | sed 's/\.conf//g' \
         | sed -r 's/^.+\///' \
         | sort \
         | sed 's/^/  /'
     echo ""
     echo "Supported NXP's i.MX distros:"
-    ls sources/meta-imx/meta-imx-sdk/conf/distro/fsl-*.conf 2>/dev/null \
+    ls sources/meta-myir/meta-myir-sdk/conf/distro/fsl-*.conf 2>/dev/null \
         | sed 's/\.conf//g' \
         | sed -r 's/^.+\///' \
         | sort \
@@ -63,7 +61,7 @@ clean_up()
     unset CWD BUILD_DIR FSLDISTRO
     unset fsl_setup_help fsl_setup_error fsl_setup_flag
     unset usage clean_up
-    unset ARM_DIR META_FSL_BSP_RELEASE
+    unset ARM_DIR
     exit_message clean_up
 }
 
@@ -105,7 +103,7 @@ else
 fi
 
 if [ -z "$BUILD_DIR" ]; then
-    BUILD_DIR='build'
+    BUILD_DIR='build-myir'
 fi
 
 if [ -z "$MACHINE" ]; then
@@ -132,7 +130,7 @@ imx6*|imx7*)
 esac
 
 # Override the click-through in meta-freescale
-FSL_EULA_FILE=$CWD/sources/meta-imx/LICENSE.txt
+FSL_EULA_FILE=$CWD/sources/meta-myir/LICENSE.txt
 
 # Set up the basic yocto environment
 DISTRO=$FSLDISTRO MACHINE=$MACHINE . ./$PROGNAME $BUILD_DIR
@@ -166,17 +164,19 @@ else
 fi
 
 
-META_FSL_BSP_RELEASE="${CWD}/sources/meta-imx/meta-imx-bsp"
+cat >> "$BUILD_DIR/conf/bblayers.conf" <<'EOF'
 
-echo "" >> $BUILD_DIR/conf/bblayers.conf
-echo "# i.MX Yocto Project Release layers" >> $BUILD_DIR/conf/bblayers.conf
-hook_in_layer meta-imx/meta-imx-bsp
-hook_in_layer meta-imx/meta-imx-sdk
-hook_in_layer meta-imx/meta-imx-ml
-hook_in_layer meta-imx/meta-imx-v2x
-hook_in_layer meta-nxp-demo-experience
-hook_in_layer meta-nxp-connectivity/meta-nxp-matter-baseline
-hook_in_layer meta-nxp-connectivity/meta-nxp-openthread
+# Search MYIR machine configurations before those in meta-freescale.
+BBLAYERS =+ "${BSPDIR}/sources/meta-myir/meta-myir-bsp"
+BBLAYERS += " \
+    ${BSPDIR}/sources/meta-myir/meta-myir-sdk \
+    ${BSPDIR}/sources/meta-myir/meta-myir-ml \
+    ${BSPDIR}/sources/meta-myir/meta-myir-v2x \
+    ${BSPDIR}/sources/meta-nxp-demo-experience \
+    ${BSPDIR}/sources/meta-nxp-connectivity/meta-nxp-matter-baseline \
+    ${BSPDIR}/sources/meta-nxp-connectivity/meta-nxp-openthread \
+"
+EOF
 
 echo "" >> $BUILD_DIR/conf/bblayers.conf
 echo "BBLAYERS += \"\${BSPDIR}/sources/meta-arm/meta-arm\"" >> $BUILD_DIR/conf/bblayers.conf

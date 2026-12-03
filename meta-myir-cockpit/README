@@ -2,10 +2,10 @@ To add the Digital Cockpit to the Linux Yocto Project build, follow the commands
 
 - Setup the machine
 
-$ MACHINE=imx8qmmek-cockpit-mek DISTRO=fsl-imx-xwayland .  ./imx-setup-release.sh -b build-cockpit
+$ MACHINE=imx8qmmek-cockpit-mek DISTRO=fsl-imx-xwayland . sources/meta-myir/tools/myir-setup-release.sh -b build-myir-cockpit
 
-- Hook in the meta-imx-cockpit layer
-$ hook_in_layer meta-imx/meta-imx-cockpit
+- Add the following line to conf/bblayers.conf
+BBLAYERS += "${BSPDIR}/sources/meta-myir/meta-myir-cockpit"
 
 
 Before building add the following line to the local.conf
