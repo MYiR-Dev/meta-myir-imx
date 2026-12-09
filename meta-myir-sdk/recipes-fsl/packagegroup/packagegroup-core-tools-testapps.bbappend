@@ -5,6 +5,8 @@ RDEPENDS:${PN}:remove = " ${@bb.utils.contains('DISTRO_FEATURES', 'x11', "gst-pl
                           ltp \
 "
 
+RDEPENDS:${PN}:remove:myd-jx8mp = "connman-tools connman-tests connman-client"
+
 IMX_CORE_TOOLS = ""
 IMX_CORE_TOOLS:imxgpu2d = " tslib"
 IMX_CORE_TOOLS:imxpxp = " tslib"

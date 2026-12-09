@@ -9,6 +9,8 @@ SRC_URI += " \
     file://imx943-eth0.network \
 "
 
+SRC_URI:append:myd-jx8mp = " file://myd-jx8mp-wlan0.network"
+
 do_install:append () {
     install -D -m0644 ${S}/imx-logind.conf ${D}${systemd_unitdir}/logind.conf.d/00-${PN}-imx.conf
     install -D -m0644 ${S}/imx-touchscreen.rules ${D}${sysconfdir}/udev/rules.d/00-${PN}-imx.rules
@@ -20,6 +22,13 @@ do_install:append:mx943-nxp-bsp() {
     install -D -m0644 ${S}/imx943-eth0.network ${D}${systemd_unitdir}/network/50-${PN}-imx943-eth0.network
     install -D -m0644 ${S}/imx943-dsa.network ${D}${systemd_unitdir}/network/51-${PN}-imx943-dsa.network
 }
+
+do_install:append:myd-jx8mp () {
+    install -D -m0644 ${UNPACKDIR}/myd-jx8mp-wlan0.network \
+        ${D}${systemd_unitdir}/network/70-myd-jx8mp-wlan0.network
+}
+
+FILES:${PN}:append:myd-jx8mp = " ${systemd_unitdir}/network/70-myd-jx8mp-wlan0.network"
 
 FILES:${PN} += " \
     ${sysconfdir}/systemd/system/ \

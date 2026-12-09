@@ -17,4 +17,10 @@ S = "${UNPACKDIR}/wpa_supplicant-${PV}-${IMX_SRCREV_ABBREV}"
 do_configure:append:imx-nxp-bsp () {
     # Use NXP version of defconfig
     cp wpa_supplicant/defconfig wpa_supplicant/.config
+
+    if [ "${MACHINE}" = "myd-jx8mp" ]; then
+        # The installed D-Bus service starts wpa_supplicant with -u.
+        printf '%s\n' 'CONFIG_CTRL_IFACE_DBUS_NEW=y' 'CONFIG_CTRL_IFACE_DBUS_INTRO=y' \
+            >> wpa_supplicant/.config
+    fi
 }

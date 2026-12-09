@@ -1,0 +1,12 @@
+[Match]
+Name=wlan0
+WLANInterfaceType=station
+
+[Link]
+RequiredForOnline=no
+
+[Network]
+DHCP=yes
+
+[DHCPv4]
+RouteMetric=20
