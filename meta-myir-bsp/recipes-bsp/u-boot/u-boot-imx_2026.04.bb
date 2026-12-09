@@ -5,6 +5,7 @@
 require recipes-bsp/u-boot/u-boot.inc
 require u-boot-imx-common_${PV}.inc
 
+SRC_URI += "file://fw_env.config"
 DEPENDS:append:myd-jx8mp = " swig-native"
 
 PROVIDES += "u-boot u-boot-mfgtool"
