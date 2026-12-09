@@ -1,0 +1,11 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -eu
+
+if [ "$#" -ne 2 ]; then
+    printf 'Usage: %s SECONDS OUTPUT.wav\n' "$0" >&2
+    exit 1
+fi
+
+exec arecord -D "${MYIR_AUDIO_DEVICE:-plughw:CARD=wm8960audio,DEV=0}" \
+    -f S16_LE -r 44100 -c 2 -d "$1" -- "$2"

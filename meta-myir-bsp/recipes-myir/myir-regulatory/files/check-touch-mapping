@@ -1,0 +1,16 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+set -eu
+
+for connector in /sys/class/drm/card*-*; do
+    [ -r "$connector/status" ] || continue
+    printf '%s %s\n' "${connector##*/}" "$(cat "$connector/status")"
+done
+
+for event in /dev/input/event*; do
+    [ -c "$event" ] || continue
+    properties=$(udevadm info --query=property --name="$event") || continue
+    printf '%s\n' "$properties" | grep -qx ID_INPUT_TOUCHSCREEN=1 || continue
+    output=$(printf '%s\n' "$properties" | sed -n 's/^WL_OUTPUT=//p')
+    printf '%s %s\n' "$event" "${output:-unassigned}"
+done

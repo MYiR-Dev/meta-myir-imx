@@ -1,0 +1,2 @@
+# The ILITEK 222a:0001 controller can disconnect during USB autosuspend.
+ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="222a", ATTR{idProduct}=="0001", TEST=="power/control", ATTR{power/control}="on"

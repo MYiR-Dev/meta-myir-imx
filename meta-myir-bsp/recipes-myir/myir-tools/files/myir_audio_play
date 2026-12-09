@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+set -eu
+
+if [ "$#" -ne 1 ]; then
+    printf 'Usage: %s AUDIO_FILE\n' "$0" >&2
+    exit 1
+fi
+
+exec gst-play-1.0 -- "$1"
