@@ -5,6 +5,7 @@ DESCRIPTION = "Package group for i.MX Qt6"
 LICENSE = "MIT"
 
 PACKAGE_ARCH = "${TUNE_PKGARCH}"
+PACKAGE_ARCH:myd-jx8mp = "${MACHINE_ARCH}"
 
 inherit packagegroup
 
@@ -17,6 +18,8 @@ RDEPENDS:${PN} = " \
     ${@bb.utils.contains('DISTRO_FEATURES', 'x11',         'libxkbcommon', '', d)} \
     ${@bb.utils.contains('DISTRO_FEATURES', 'x11 wayland', 'packagegroup-imx-gopoint', '', d)}\
     ${@bb.utils.contains('DISTRO_FEATURES', 'wayland',     'qtwayland qtwayland-plugins', '', d)}"
+
+RDEPENDS:${PN}:remove:myd-jx8mp = "packagegroup-imx-gopoint"
 
 QT6_IMAGE_INSTALL_APPS = ""
 #QT6_IMAGE_INSTALL_APPS:imxgpu3d = "${@bb.utils.contains("MACHINE_GSTREAMER_1_0_PLUGIN", "imx-gst1.0-plugin", "imx-qtapplications", "", d)}"

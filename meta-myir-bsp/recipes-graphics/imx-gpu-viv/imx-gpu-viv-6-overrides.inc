@@ -142,5 +142,7 @@ FILES:libopenvx-imx += "${libdir}/libOpenVX${SOLIBS}"
 INSANE_SKIP:libopenvx-imx += "dev-so dev-deps"
 FILES:libopencl-imx += "${libdir}/libOpenCL${SOLIBS}"
 INSANE_SKIP:libopencl-imx += "dev-so dev-deps"
+# The OpenCL runtime package ships the unversioned library on i.MX8MP.
+OPENCL_VX_INTRINSIC_EXTENSION_PACKAGES:mx8mp-nxp-bsp = "libclc-imx libopencl-imx"
 FILES:libvdk-imx += "${libdir}/libVDK*${SOLIBS}"
 INSANE_SKIP:libvdk-imx += "dev-so"

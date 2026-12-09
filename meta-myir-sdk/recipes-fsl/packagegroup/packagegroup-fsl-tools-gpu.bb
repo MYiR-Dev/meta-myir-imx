@@ -15,6 +15,8 @@ RDEPENDS:${PN} = " \
     ${SOC_TOOLS_NO_GPU} \
 "
 
+RDEPENDS:${PN}:remove:myd-jx8mp = "imx-gpu-sdk"
+
 SOC_TOOLS_DRM ??= ""
 SOC_TOOLS_DRM:imxdrm ??= " \
     libdrm-tests"
