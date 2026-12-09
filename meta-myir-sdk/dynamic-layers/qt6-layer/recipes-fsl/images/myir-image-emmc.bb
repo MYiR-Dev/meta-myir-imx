@@ -4,6 +4,8 @@
 
 require recipes-fsl/images/myir-image-multimedia.bb
 
+IMAGE_FSTYPES:append:myd-jx8mp = " ext4"
+
 inherit populate_sdk_qt6
 
 CONFLICT_DISTRO_FEATURES = "directfb"
