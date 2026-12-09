@@ -18,10 +18,11 @@ LIC_FILES_CHKSUM = "file://COPYING;md5=6bc538ed5bd9a7fc9398086aedcd7e46"
 DEPENDS += "coreutils-native"
 
 SRC_URI = "${LINUX_IMX_SRC}"
-LINUX_IMX_SRC ?= "git://github.com/nxp-imx/linux-imx.git;protocol=https;branch=${SRCBRANCH}"
-SRCBRANCH = "lf-6.18.y"
+#LINUX_IMX_SRC ?= "git://github.com/nxp-imx/linux-imx.git;protocol=https;branch=${SRCBRANCH}"
+LINUX_IMX_SRC ?= "git:///home/myir/bsp/myir-imx-linux;protocol=file;branch=${SRCBRANCH}"
+SRCBRANCH = "develop_lf-6.18.y"
 KBRANCH = "${SRCBRANCH}"
-SRCREV = "6e694eda40aabd6671fca82b5416dbd76beeebb9"
+SRCREV = "427fc6a730b7ad3df06b7bfcad5fdddd7f3da1d6"
 
 
 # PV is defined in the base in linux-imx.inc file and uses the LINUX_VERSION definition
