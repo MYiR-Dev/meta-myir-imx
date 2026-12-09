@@ -17,7 +17,6 @@ inherit core-image
 ## Select Image Features
 IMAGE_FEATURES += " \
     tools-profile \
-    tools-sdk \
     package-management \
     splash \
     nfs-client \
@@ -38,11 +37,6 @@ DOCKER ?= ""
 DOCKER:mx8-nxp-bsp = "docker"
 DOCKER:mx9-nxp-bsp = "docker"
 
-G2D_SAMPLES              = ""
-G2D_SAMPLES:imxgpu2d     = "imx-g2d-samples"
-G2D_SAMPLES:mx93-nxp-bsp = "imx-g2d-samples"
-G2D_SAMPLES:mx943-nxp-bsp = "imx-g2d-samples"
-
 CORE_IMAGE_EXTRA_INSTALL += " \
     packagegroup-core-full-cmdline \
     packagegroup-tools-bluetooth \
@@ -58,9 +52,35 @@ CORE_IMAGE_EXTRA_INSTALL += " \
     firmwared \
     libubootenv-bin \
     u-boot-imx-env \
+    v4l-utils \
+    tcpdump \
+    iperf3 \
+    alsa-utils \
+    serialcheck \
+    libdrm-tests \
+    sqlite3 \
+    hostapd \
+    ppp \
+    libmodbus \
+    bridge-utils \
+    net-tools \
+    vim \
+    tzdata \
+    alsa-utils \
+    serialcheck \
+    tslib \
+    tslib-calibrate \
+    tslib-uinput \
+    tslib-tests \
+    quectel-cm \
+    ppp \
+    ppp-quectel \
+    myir-hmi \
+    myir-lvgl \
+    myir-test-function \
+    myir-tools \
+    myir-regulatory \
     ${@bb.utils.contains('MACHINE_FEATURES', 'crrm', 'imx-secure-enclave-crrm', '', d)} \
     ${@bb.utils.contains('DISTRO_FEATURES', 'x11 wayland', 'weston-xwayland xterm', '', d)} \
     ${V2X_PKGS} \
-    ${DOCKER} \
-    ${G2D_SAMPLES} \
 "
