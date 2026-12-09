@@ -19,6 +19,8 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
+. sources/meta-myir/tools/setup-utils.sh
+
 CWD=`pwd`
 PROGNAME="setup-environment"
 exit_message ()
@@ -31,7 +33,7 @@ exit_message ()
 usage()
 {
     echo ""
-    echo "Usage: source sources/meta-myir/tools/myir-setup-release.sh [OPTIONS]"
+    echo "Usage: source myir-setup-release.sh [OPTIONS]"
     echo ""
     echo "Optional parameters:"
     echo "  -b BUILD_DIR    Specify build directory (default: 'build-myir')"
@@ -61,7 +63,7 @@ clean_up()
     unset CWD BUILD_DIR FSLDISTRO
     unset fsl_setup_help fsl_setup_error fsl_setup_flag
     unset usage clean_up
-    unset ARM_DIR
+    unset ARM_DIR META_FSL_BSP_RELEASE
     exit_message clean_up
 }
 
@@ -164,19 +166,24 @@ else
 fi
 
 
-cat >> "$BUILD_DIR/conf/bblayers.conf" <<'EOF'
+META_FSL_BSP_RELEASE="${CWD}/sources/meta-myir/meta-myir-bsp"
 
-# Search MYIR machine configurations before those in meta-freescale.
-BBLAYERS =+ "${BSPDIR}/sources/meta-myir/meta-myir-bsp"
-BBLAYERS += " \
-    ${BSPDIR}/sources/meta-myir/meta-myir-sdk \
-    ${BSPDIR}/sources/meta-myir/meta-myir-ml \
-    ${BSPDIR}/sources/meta-myir/meta-myir-v2x \
-    ${BSPDIR}/sources/meta-nxp-demo-experience \
-    ${BSPDIR}/sources/meta-nxp-connectivity/meta-nxp-matter-baseline \
-    ${BSPDIR}/sources/meta-nxp-connectivity/meta-nxp-openthread \
-"
-EOF
+echo "" >> $BUILD_DIR/conf/bblayers.conf
+echo "# i.MX Yocto Project Release layers" >> $BUILD_DIR/conf/bblayers.conf
+hook_in_layer meta-myir/meta-myir-bsp
+hook_in_layer meta-myir/meta-myir-sdk
+hook_in_layer meta-myir/meta-myir-ml
+hook_in_layer meta-myir/meta-myir-v2x
+hook_in_layer meta-nxp-demo-experience
+hook_in_layer meta-nxp-connectivity/meta-nxp-matter-baseline
+hook_in_layer meta-nxp-connectivity/meta-nxp-openthread
+if [ -f "../sources/meta-swupdate/conf/layer.conf" ] && [ -f "../sources/meta-measy-linux/meta-measy-ota/conf/layer.conf" ]; then
+    hook_in_layer meta-swupdate
+    hook_in_layer meta-measy-linux/meta-measy-ota
+fi
+if [ -f "../sources/meta-measy-linux/meta-measy-security/conf/layer.conf" ]; then
+    hook_in_layer meta-measy-linux/meta-measy-security
+fi
 
 echo "" >> $BUILD_DIR/conf/bblayers.conf
 echo "BBLAYERS += \"\${BSPDIR}/sources/meta-arm/meta-arm\"" >> $BUILD_DIR/conf/bblayers.conf

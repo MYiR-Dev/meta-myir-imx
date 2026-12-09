@@ -78,6 +78,7 @@ CORE_IMAGE_EXTRA_INSTALL += " \
     myir-hmi \
     myir-lvgl \
     myir-test-function \
+    board-info \
     myir-tools \
     myir-regulatory \
     ${@bb.utils.contains('MACHINE_FEATURES', 'crrm', 'imx-secure-enclave-crrm', '', d)} \
