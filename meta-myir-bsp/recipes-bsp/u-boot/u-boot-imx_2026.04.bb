@@ -5,6 +5,8 @@
 require recipes-bsp/u-boot/u-boot.inc
 require u-boot-imx-common_${PV}.inc
 
+DEPENDS:append:myd-jx8mp = " swig-native"
+
 PROVIDES += "u-boot u-boot-mfgtool"
 
 inherit uuu_bootloader_tag
@@ -42,6 +44,8 @@ do_deploy:append:mx8m-generic-bsp() {
                             if [ ! -f "${DEPLOYDIR}/${BOOT_TOOLS}/${dtb_name}" ]; then
                                 if [ -f "${B}/${builddir}/arch/arm/dts/${dtb_name}" ]; then
                                     dtb_path="arch/arm/dts"
+                                elif [ -f "${B}/${builddir}/arch/arm/dts/myir/${dtb_name}" ]; then
+                                    dtb_path="arch/arm/dts/myir"
                                 elif [ -f "${B}/${builddir}/dts/upstream/src/arm64/freescale/${dtb_name}" ]; then
                                     dtb_path="dts/upstream/src/arm64/freescale"
                                 else

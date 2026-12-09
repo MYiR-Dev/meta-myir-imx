@@ -14,6 +14,8 @@ SRCREV_imx-firmware = "f775d53ca3a478c85e8c8a880e44cc269bd14db0"
 
 SRCREV_FORMAT = "default_murata-qca_imx-firmware"
 
+PACKAGE_ARCH:myd-jx8mp = "${MACHINE_ARCH}"
+
 do_install:append () {
     # Use Murata's QCA calibration files
     install -m 0644 ${UNPACKDIR}/murata-qca/1CQ/board.bin ${D}${nonarch_base_libdir}/firmware/ath10k/QCA6174/hw3.0/
@@ -52,6 +54,11 @@ do_install:append () {
     install -m 0644 ${UNPACKDIR}/imx-firmware/cyw-wifi-bt/1FD_CYW4359/brcmfmac4359-pcie.clm_blob ${D}${nonarch_base_libdir}/firmware/brcm
     install -m 0644 ${UNPACKDIR}/imx-firmware/cyw-wifi-bt/1FD_CYW4359/brcmfmac4359-pcie.txt ${D}${nonarch_base_libdir}/firmware/brcm
     install -m 0644 ${UNPACKDIR}/imx-firmware/cyw-wifi-bt/1FD_CYW4359/BCM4349B1_*.hcd ${D}${sysconfdir}/firmware
+}
+
+do_install:append:myd-jx8mp () {
+    # The 1DX CLM crashes the onboard AP6212 firmware.
+    rm -f "${D}${nonarch_base_libdir}/firmware/brcm/brcmfmac43430-sdio.clm_blob"
 }
 
 # Use the latest version of sdma firmware in firmware-imx
