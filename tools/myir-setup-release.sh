@@ -60,7 +60,7 @@ usage()
 clean_up()
 {
 
-    unset CWD BUILD_DIR FSLDISTRO
+    unset CWD BUILD_DIR FSLDISTRO MYIR_TOP MYIR_KEYS_SRC
     unset fsl_setup_help fsl_setup_error fsl_setup_flag
     unset usage clean_up
     unset ARM_DIR META_FSL_BSP_RELEASE
@@ -135,6 +135,7 @@ esac
 FSL_EULA_FILE=$CWD/sources/meta-myir/LICENSE.txt
 
 # Set up the basic yocto environment
+MYIR_TOP=$CWD
 DISTRO=$FSLDISTRO MACHINE=$MACHINE . ./$PROGNAME $BUILD_DIR
 
 # Point to the current directory since the last command changed the directory to $BUILD_DIR
@@ -209,6 +210,25 @@ echo -e "=======================================================================
 
 echo BSPDIR=$BSPDIR
 echo BUILD_DIR=$BUILD_DIR
+
+# ==========================================================================
+# Auto-create build/keys symlink to meta-measy-security's key material
+#
+# This creates a single symlink:
+#   ${BUILD_DIR}/keys  ->  sources/meta-measy-linux/meta-measy-security/files/keys/
+#
+# All key material (CST tool + FIT signing keys + HAB/AHAB certs) is stored
+# under the security layer at files/keys/ -- no external paths needed.
+# ==========================================================================
+echo "Setting up secure boot keys symlink..."
+MYIR_KEYS_SRC="${MYIR_TOP}/sources/meta-measy-linux/meta-measy-security/files/keys"
+if [ -d "${MYIR_KEYS_SRC}" ]; then
+    ln -sfn "${MYIR_KEYS_SRC}" "${BUILD_DIR}/keys"
+    echo "  keys -> ${MYIR_KEYS_SRC}"
+else
+    echo "  WARNING: Keys not found at ${MYIR_KEYS_SRC}"
+fi
+echo ""
 
 cd  $BUILD_DIR
 clean_up
