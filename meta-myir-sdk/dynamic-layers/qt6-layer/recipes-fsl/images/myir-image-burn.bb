@@ -1,4 +1,4 @@
-SUMMARY = "MYD-JX8MP SD image for explicit eMMC factory provisioning"
+SUMMARY = "MYD-JX8MP SD image for automatic eMMC factory provisioning"
 LICENSE = "MIT"
 COMPATIBLE_MACHINE = "^myd-jx8mp$"
 

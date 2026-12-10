@@ -1,0 +1,10 @@
+[Unit]
+Description=Provision MYD-JX8MP eMMC from the factory SD image
+After=local-fs.target psplash-quit.service
+
+[Service]
+Type=oneshot
+ExecStart=@SBINDIR@/myir-burn-emmc --yes
+
+[Install]
+WantedBy=multi-user.target
