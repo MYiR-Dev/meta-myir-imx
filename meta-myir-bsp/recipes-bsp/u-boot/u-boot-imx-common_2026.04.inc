@@ -9,7 +9,7 @@ SRC_URI = "${UBOOT_SRC};branch=${SRCBRANCH}"
 UBOOT_SRC ?= "git:///home/myir/bsp/myir-imx-uboot;protocol=file"
 SRCBRANCH = "lf_v2026.04"
 LOCALVERSION ?= "-${SRCBRANCH}"
-SRCREV = "5dccc6010afdbdb86af850c5d8516222c1689008"
+SRCREV = "ba4cfcdbcb1685e8a3a49671fa4810d2ba0d4df4"
 
 DEPENDS += "\
     bc-native \
