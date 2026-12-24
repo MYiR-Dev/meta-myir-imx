@@ -185,6 +185,9 @@ fi
 if [ -f "../sources/meta-measy-linux/meta-measy-security/conf/layer.conf" ]; then
     hook_in_layer meta-measy-linux/meta-measy-security
 fi
+if [ -f "../sources/meta-measy-linux/meta-measy-support/conf/layer.conf" ]; then
+    hook_in_layer meta-measy-linux/meta-measy-support
+fi
 
 echo "" >> $BUILD_DIR/conf/bblayers.conf
 echo "BBLAYERS += \"\${BSPDIR}/sources/meta-arm/meta-arm\"" >> $BUILD_DIR/conf/bblayers.conf
