@@ -37,6 +37,9 @@ DOCKER ?= ""
 DOCKER:mx8-nxp-bsp = "docker"
 DOCKER:mx9-nxp-bsp = "docker"
 
+OPTEE_TEST ?= ""
+OPTEE_TEST:mx8mp-nxp-bsp = "lvm2 optee-test python3-cryptography optee-examples openssl"
+
 CORE_IMAGE_EXTRA_INSTALL += " \
     packagegroup-core-full-cmdline \
     packagegroup-tools-bluetooth \
@@ -78,6 +81,7 @@ CORE_IMAGE_EXTRA_INSTALL += " \
     myir-hmi \
     myir-lvgl \
     myir-test-function \
+    ${OPTEE_TEST} \
     board-info \
     myir-tools \
     myir-regulatory \
