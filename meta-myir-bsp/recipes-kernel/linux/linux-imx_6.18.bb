@@ -19,10 +19,10 @@ DEPENDS += "coreutils-native"
 
 SRC_URI = "${LINUX_IMX_SRC}"
 #LINUX_IMX_SRC ?= "git://github.com/nxp-imx/linux-imx.git;protocol=https;branch=${SRCBRANCH}"
-LINUX_IMX_SRC ?= "git:///home/myir/bsp/myir-imx-linux;protocol=file;branch=${SRCBRANCH}"
+LINUX_IMX_SRC ?= "git://github.com/MYiR-Dev/myir-imx-linux.git;protocol=https;branch=${SRCBRANCH}"
 SRCBRANCH = "develop_lf-6.18.y"
 KBRANCH = "${SRCBRANCH}"
-SRCREV = "427fc6a730b7ad3df06b7bfcad5fdddd7f3da1d6"
+SRCREV = "d6c3eacda28772e51c616a63d304fe08c0138e2a"
 
 
 # PV is defined in the base in linux-imx.inc file and uses the LINUX_VERSION definition

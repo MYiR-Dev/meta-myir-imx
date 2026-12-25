@@ -6,10 +6,10 @@ LIC_FILES_CHKSUM = "file://Licenses/gpl-2.0.txt;md5=b234ee4d69f5fce4486a80fdaf4a
 SRC_URI = "${UBOOT_SRC};branch=${SRCBRANCH}"
 
 #UBOOT_SRC ?= "git://github.com/nxp-imx/uboot-imx.git;protocol=https"
-UBOOT_SRC ?= "git:///home/myir/bsp/myir-imx-uboot;protocol=file"
+UBOOT_SRC ?= "git://github.com/MYiR-Dev/myir-imx-uboot.git;protocol=https"
 SRCBRANCH = "lf_v2026.04"
 LOCALVERSION ?= "-${SRCBRANCH}"
-SRCREV = "38eec57cc7cb7d29744b579c3e6b0c54e8f96a9c"
+SRCREV = "cd72a928237d9c977b7f1ad5552f6a0b1ff1912a"
 
 DEPENDS += "\
     bc-native \
