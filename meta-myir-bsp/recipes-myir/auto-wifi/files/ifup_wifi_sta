@@ -1,0 +1,120 @@
+#!/usr/bin/env sh
+
+PATH="/usr/sbin:/sbin:/usr/bin:/bin:${PATH}"
+export PATH
+
+SSID=""
+PASSWD=""
+WLAN="wlan0"
+WPA_FILE="/etc/wpa_supplicant/wpa_supplicant-${WLAN}.conf"
+DRIVER_NAME="nl80211"
+
+usage() {
+    echo "Usage: ifup_wifi_sta [-ssid wifi_sta_name] [-passwd wifi_sta_passwd] [-driver nl80211 or wext]"
+}
+
+clean_stage() {
+    killall udhcpc 2>/dev/null || true
+    killall wpa_supplicant 2>/dev/null || true
+    killall hostapd 2>/dev/null || true
+    killall udhcpd 2>/dev/null || true
+    sleep 1
+    rm -f "/var/run/wpa_supplicant/${WLAN}"
+}
+
+enable_wifi() {
+    RFKILL_SYS_PATH="/sys/class/rfkill"
+    if [ -d "${RFKILL_SYS_PATH}" ]; then
+        for i in "${RFKILL_SYS_PATH}"/rfkill*; do
+            [ -e "${i}" ] || continue
+            if [ "$(cat "${i}/type" 2>/dev/null)" = "wlan" ] || [ "$(cat "${i}/name" 2>/dev/null)" = "phy0" ]; then
+                if [ "$(cat "${i}/state" 2>/dev/null)" != "1" ]; then
+                    echo "Unblocking $(cat "${i}/name" 2>/dev/null)"
+                    echo 1 > "${i}/state"
+                fi
+            fi
+        done
+    fi
+
+    wait_if=10
+    while [ ! -d "/sys/class/net/${WLAN}" ] && [ "${wait_if}" -gt 0 ]; do
+        sleep 1
+        wait_if=$((wait_if - 1))
+    done
+
+    if [ ! -d "/sys/class/net/${WLAN}" ]; then
+        echo "WiFi interface ${WLAN} not found" >&2
+        exit 1
+    fi
+
+    ip link set "${WLAN}" up 2>/dev/null || ifconfig "${WLAN}" up 2>/dev/null || true
+}
+
+parse_input_info() {
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            -ssid)
+                SSID="$2"
+                shift
+                ;;
+            -passwd)
+                PASSWD="$2"
+                if [ "${#PASSWD}" -lt 8 ]; then
+                    echo "passwd should be 8...64" >&2
+                    exit 1
+                fi
+                shift
+                ;;
+            -driver)
+                DRIVER_NAME="$2"
+                shift
+                ;;
+            -h|--help)
+                usage
+                exit 0
+                ;;
+        esac
+        shift $(( $# > 0 ? 1 : 0 ))
+    done
+
+    echo "SSID:${SSID} PASSWD:${PASSWD} DRIVER:${DRIVER_NAME}"
+}
+
+connect_wifi() {
+    if [ -n "${SSID}" ]; then
+        mkdir -p "${WPA_FILE%/*}"
+        {
+            echo "ctrl_interface=/var/run/wpa_supplicant"
+            echo "ctrl_interface_group=0"
+            echo "update_config=1"
+            echo ""
+        } > "${WPA_FILE}"
+        wpa_passphrase "${SSID}" "${PASSWD}" >> "${WPA_FILE}"
+    fi
+
+    if ! wpa_supplicant -B -i "${WLAN}" -c "${WPA_FILE}" -D "${DRIVER_NAME}"; then
+        echo "Failed to start wpa_supplicant on ${WLAN}" >&2
+        exit 1
+    fi
+}
+
+obtain_dns() {
+    time=20
+    while [ "${time}" -gt 0 ]; do
+        state="$(wpa_cli -i "${WLAN}" -p /var/run/wpa_supplicant status 2>/dev/null | awk -F= '/^wpa_state=/{print $2}')"
+        if [ "${state}" = "COMPLETED" ]; then
+            udhcpc -i "${WLAN}"
+            exit $?
+        fi
+        time=$((time - 1))
+        sleep 1
+    done
+    echo "connect wifi error" >&2
+    exit 1
+}
+
+parse_input_info "$@"
+clean_stage
+enable_wifi
+connect_wifi
+obtain_dns
