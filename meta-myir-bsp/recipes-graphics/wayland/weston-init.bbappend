@@ -16,8 +16,14 @@ insert_line_after() {
 
 do_install:append() {
     if [ ${@bb.utils.filter('DISTRO_FEATURES', 'systemd', d)} ]; then
-        # Add weston.log back, used by NXP for testing
-        update_file "ExecStart=/usr/bin/weston " "ExecStart=/usr/bin/weston --log=\$\{XDG_RUNTIME_DIR\}/weston.log " ${D}${systemd_system_unitdir}/weston.service
+        # Add weston.log back, used by NXP for testing (avoid duplicate --log)
+        if ! grep -q -- "--log=" ${D}${systemd_system_unitdir}/weston.service; then
+            update_file "ExecStart=/usr/bin/weston " "ExecStart=/usr/bin/weston --log=\$\{XDG_RUNTIME_DIR\}/weston.log " ${D}${systemd_system_unitdir}/weston.service
+        fi
+        # Allow Weston to stay alive when booted without HDMI/input attached so hotplug works
+        if ! grep -q -- "--continue-without-input" ${D}${systemd_system_unitdir}/weston.service; then
+            update_file "ExecStart=/usr/bin/weston " "ExecStart=/usr/bin/weston --continue-without-input " ${D}${systemd_system_unitdir}/weston.service
+        fi
 
         # FIXME: weston should be run as weston, not as root
         update_file "User=weston" "User=root" ${D}${systemd_system_unitdir}/weston.service
