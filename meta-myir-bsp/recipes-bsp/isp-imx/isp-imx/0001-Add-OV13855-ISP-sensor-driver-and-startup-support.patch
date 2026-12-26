@@ -1,0 +1,89 @@
+From: MYIR <support@myirtech.com>
+Subject: [PATCH] Add OV13855 ISP sensor driver and startup support
+
+Upstream-Status: Inappropriate [MYD-JX8MP board-specific sensor]
+
+diff -ruN a/imx/run.sh b/imx/run.sh
+--- a/imx/run.sh	2026-09-07 15:58:37.000000000 +0800
++++ b/imx/run.sh	2026-12-26 19:57:09.735053903 +0800
+@@ -33,6 +33,7 @@
+ USAGE+="\tos08a20_1080p30hdr      - single os08a20 camera on MIPI-CSI1, 1920x1080, 30 fps, HDR configuration\n"
+ USAGE+="\tdual_os08a20_1080p30hdr - dual os08a20 cameras on MIPI-CSI1/2, 1920x1080, 30 fps, HDR configuration\n"
+ USAGE+="\tos08a20_4khdr           - single os08a20 camera on MIPI-CSI1, 3840x2160, 15 fps, HDR configuration\n"
++USAGE+="\tov13855_2112x1568       - single ov13855 camera on MIPI-CSI1, 2112x1568, 60 fps\n"
+ 
+ # parse command line arguments
+ while [ "$1" != "" ]; do
+@@ -81,6 +82,12 @@
+ 	echo "[mode.1]" >> DAA3840_MODES.txt
+ 	echo "xml = \"DAA3840_30MC_1080P-linear.xml\"" >> DAA3840_MODES.txt
+ 	echo "dwe = \"dewarp_config/daA3840_30mc_1080P.json\"" >> DAA3840_MODES.txt
++
++	# OV13855 modes file
++	echo -n "" > OV13855_MODES.txt
++	echo "[mode.0]" >> OV13855_MODES.txt
++	echo "xml = \"OV13855_13M_10_2112x1568_linear.xml\"" >> OV13855_MODES.txt
++	echo "dwe = \"dewarp_config/sensor_dwe_ov13855_2112x1568_bypass.json\"" >> OV13855_MODES.txt
+ 	echo "[mode.2]" >> DAA3840_MODES.txt
+ 	echo "xml = \"DAA3840_30MC_4K-hdr.xml\"" >> DAA3840_MODES.txt
+ 	echo "dwe = \"dewarp_config/daA3840_30mc_4K.json\"" >> DAA3840_MODES.txt
+@@ -308,6 +315,14 @@
+                          write_sensor_cfg_file "Sensor0_Entry.cfg" $CAM_NAME $DRV_FILE $MODE_FILE $MODE
+                          write_sensor_cfg_file "Sensor1_Entry.cfg" $CAM_NAME $DRV_FILE $MODE_FILE $MODE
+                          ;;
++		 ov13855_2112x1568 )
++			 RUN_OPTION="CAMERA0"
++			 CAM_NAME="ov13855"
++			 DRV_FILE="ov13855.drv"
++			 MODE_FILE="OV13855_MODES.txt"
++			 MODE="0"
++			 write_sensor_cfg_file "Sensor0_Entry.cfg" $CAM_NAME $DRV_FILE $MODE_FILE $MODE
++			 ;;
+ 		 *)
+ 			echo "ISP configuration \"$ISP_CONFIG\" unsupported."
+ 			echo -e "$USAGE" >&2
+diff -ruN a/imx/start_isp.sh b/imx/start_isp.sh
+--- a/imx/start_isp.sh	2026-09-07 15:58:37.000000000 +0800
++++ b/imx/start_isp.sh	2026-12-26 19:57:09.747054172 +0800
+@@ -10,6 +10,7 @@
+ NR_DEVICE_TREE_BASLER=$(grep basler-camera-vvcam `find /sys/firmware/devicetree/base/soc@0/ -name compatible | grep i2c` -l | wc -l 2> /dev/null)
+ NR_DEVICE_TREE_OV5640=$(grep ov5640 `find /sys/firmware/devicetree/base/soc@0/ -name compatible | grep i2c` -l | wc -l 2> /dev/null)
+ NR_DEVICE_TREE_OS08A20=$(grep os08a20 `find /sys/firmware/devicetree/base/soc@0/ -name compatible | grep i2c` -l | wc -l 2> /dev/null)
++NR_DEVICE_TREE_OV13855=$(grep ov13855 `find /sys/firmware/devicetree/base/soc@0/ -name compatible | grep i2c` -l | wc -l 2> /dev/null)
+ 
+ 
+ # check if the basler device has been enabled in the device tree
+@@ -69,6 +70,14 @@
+ 	# Available configurations: dual_Os08a20_1080p60, dual_Os08a20_1080p30hdr
+ 	exec ./run.sh -c dual_os08a20_1080p60 -lm
+ 
++# check if the ov13855 device has been enabled in the device tree
++elif [ $NR_DEVICE_TREE_OV13855 -eq 1 ]; then
++
++	echo "Starting isp_media_server for Single ov13855"
++
++	cd $RUNTIME_DIR
++	exec ./run.sh -c ov13855_2112x1568 -lm
++
+ else
+ 	# no device tree found exit with code no device or address
+ 	echo "No device tree found for Basler camera or os08a20, check dtb file!" >&2
+diff -ruN a/units/isi/CMakeLists.txt b/units/isi/CMakeLists.txt
+--- a/units/isi/CMakeLists.txt	2026-09-07 15:58:37.000000000 +0800
++++ b/units/isi/CMakeLists.txt	2026-12-26 19:57:09.735053903 +0800
+@@ -68,6 +68,7 @@
+ #add_subdirectory( drv/OV2710 )
+ add_subdirectory( drv/OV2775 )
+ add_subdirectory( drv/OS08a20 )
++add_subdirectory( drv/OV13855 )
+ add_subdirectory( drv/AR1335 )
+ #add_subdirectory( drv/OV5630 )
+ ###add_subdirectory( drv/OV8810 )
+@@ -87,6 +88,7 @@
+     )
+ 
+ add_subdirectory( drv/OS08a20 )
++add_subdirectory( drv/OV13855 )
+ 
+ add_custom_target(copy_shell_libs_${module} ALL
+        COMMENT "##Copy isi drv cfg to shell libs"

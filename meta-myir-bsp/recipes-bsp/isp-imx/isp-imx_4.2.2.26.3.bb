@@ -9,7 +9,31 @@ SRC_URI[sha256sum] = "3269f2815da65ad2462732440e448ea05d0ddbb29aecdb5ca653989dbb
 
 IMX_SRCREV_ABBREV = "e4002a7"
 
+FILESEXTRAPATHS:prepend := "${THISDIR}/${PN}:"
+
+SRC_URI:append = " \
+    file://0001-Add-OV13855-ISP-sensor-driver-and-startup-support.patch \
+    file://OV13855.c \
+    file://OV13855_CMakeLists.txt \
+    file://OV13855_calib_CMakeLists.txt \
+    file://OV13855_13M_10_2112x1568_linear.xml \
+    file://Sensor0_Entry_ov13855.cfg \
+    file://sensor_dwe_ov13855_2112x1568_bypass.json \
+"
+
 inherit fsl-eula2-unpack2 fsl-eula-recent cmake systemd use-imx-headers
+
+do_configure:prepend() {
+    install -d ${S}/units/isi/drv/OV13855/source
+    install -d ${S}/units/isi/drv/OV13855/calib
+    install -d ${S}/dewarp/dewarp_config
+    install -m 0644 ${UNPACKDIR}/OV13855.c ${S}/units/isi/drv/OV13855/source/OV13855.c
+    install -m 0644 ${UNPACKDIR}/OV13855_CMakeLists.txt ${S}/units/isi/drv/OV13855/CMakeLists.txt
+    install -m 0644 ${UNPACKDIR}/OV13855_calib_CMakeLists.txt ${S}/units/isi/drv/OV13855/calib/CMakeLists.txt
+    install -m 0644 ${UNPACKDIR}/OV13855_13M_10_2112x1568_linear.xml ${S}/units/isi/drv/OV13855/calib/OV13855_13M_10_2112x1568_linear.xml
+    install -m 0644 ${UNPACKDIR}/Sensor0_Entry_ov13855.cfg ${S}/units/isi/drv/OV13855/Sensor0_Entry_ov13855.cfg
+    install -m 0644 ${UNPACKDIR}/sensor_dwe_ov13855_2112x1568_bypass.json ${S}/dewarp/dewarp_config/sensor_dwe_ov13855_2112x1568_bypass.json
+}
 
 PACKAGECONFIG = ""
 # Note: building with tuningext fails with boost 1.87.
@@ -74,6 +98,7 @@ FILES_SOLIBS_VERSIONED = "\
     ${libdir}/libcppnetlib-server-parsers.so \
     ${libdir}/libcppnetlib-uri.so \
     ${libdir}/libos08a20.so \
+    ${libdir}/libov13855.so \
 "
 
 INSANE_SKIP:${PN} = "already-stripped"
