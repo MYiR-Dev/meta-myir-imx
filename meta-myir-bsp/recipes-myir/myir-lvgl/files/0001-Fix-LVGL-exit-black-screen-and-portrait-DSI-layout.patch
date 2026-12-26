@@ -1,0 +1,35 @@
+From: MYIR <support@myirtech.com>
+Subject: [PATCH] Fix LVGL exit black screen and portrait DSI layout overlap
+
+Upstream-Status: Inappropriate [MYD-JX8MP UI fix]
+
+diff -ruN a/lv_demos/src/high_res/lv_demo_high_res_api_example.c b/lv_demos/src/high_res/lv_demo_high_res_api_example.c
+--- a/lv_demos/src/high_res/lv_demo_high_res_api_example.c	2026-12-07 13:48:13.924751720 +0800
++++ b/lv_demos/src/high_res/lv_demo_high_res_api_example.c	2026-12-26 20:39:25.963736594 +0800
+@@ -104,9 +104,7 @@
+ {
+     if (api)
+         lv_obj_delete(api->base_obj);
+-    lv_obj_set_style_bg_color(lv_screen_active(), lv_color_black(), 0);
+-    lv_refr_now(NULL);
+-    system("cat /dev/zero > /dev/fb0 2>/dev/null");
++    exit(EXIT_SUCCESS);
+ }
+ 
+ static void output_subject_observer_cb(lv_observer_t * observer, lv_subject_t * subject)
+diff -ruN a/lv_demos/src/high_res/lv_demo_high_res_util.c b/lv_demos/src/high_res/lv_demo_high_res_util.c
+--- a/lv_demos/src/high_res/lv_demo_high_res_util.c	2026-12-07 13:48:13.924751720 +0800
++++ b/lv_demos/src/high_res/lv_demo_high_res_util.c	2026-12-26 20:39:25.963736594 +0800
+@@ -289,7 +289,11 @@
+             LV_LOG_USER("scale_x: %d, scale_y %d", scale_x, scale_y);
+         }
+     }
+-    else if(hres < 1920 && vres < 1080) {
++    else if(hres < 1280) {
++        is_exact = false;
++        size = SIZE_SM;
++    }
++    else if(hres < 1920 || vres < 1080) {
+         is_exact = hres == 1280 && vres == 720;
+         size = SIZE_MD;
+     }

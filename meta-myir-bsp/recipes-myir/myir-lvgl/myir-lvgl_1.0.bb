@@ -1,7 +1,11 @@
 SUMMARY = "MEasyLVGL demonstration"
 LICENSE = "CLOSED"
 
-SRC_URI = "gitsm://github.com/MYiR-Dev/MEasyLVGL.git;protocol=https;branch=release_v9.3"
+FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
+
+SRC_URI = "gitsm://github.com/MYiR-Dev/MEasyLVGL.git;protocol=https;branch=release_v9.3 \
+           file://0001-Fix-LVGL-exit-black-screen-and-portrait-DSI-layout.patch \
+"
 SRCREV = "c8a7754b26c8df76c8e16eeb15411d5bf00dffe5"
 S = "${UNPACKDIR}/${BP}"
 
