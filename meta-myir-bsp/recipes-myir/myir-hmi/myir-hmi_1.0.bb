@@ -4,6 +4,7 @@ LICENSE = "CLOSED"
 SRC_URI = "gitsm://github.com/MYiR-Dev/mxapp.git;protocol=https;branch=MXAPP2-QT6-IMX9X \
            file://msyh.ttc \
            file://myir.mp4 \
+           file://song.mp3 \
            file://myir.png \
            file://myir.bmp \
            file://myir.jpg \
@@ -43,6 +44,9 @@ do_install() {
     install -d ${D}${datadir}/myir/Video
     install -m 0644 ${UNPACKDIR}/myir.mp4 ${D}${datadir}/myir/Video/
 
+    install -d ${D}${datadir}/myir/Music
+    install -m 0644 ${UNPACKDIR}/song.mp3 ${D}${datadir}/myir/Music/
+
     install -d ${D}${datadir}/myir/Capture
     install -m 0644 ${UNPACKDIR}/myir.png ${D}${datadir}/myir/Capture/
     install -m 0644 ${UNPACKDIR}/myir.bmp ${D}${datadir}/myir/Capture/
@@ -53,6 +57,7 @@ FILES:${PN} += "\
     ${bindir}/mxapp2 \
     ${datadir}/fonts/ttf/msyh.ttc \
     ${datadir}/myir/Video/myir.mp4 \
+    ${datadir}/myir/Music/song.mp3 \
     ${datadir}/myir/Capture/myir.png \
     ${datadir}/myir/Capture/myir.bmp \
     ${datadir}/myir/Capture/myir.jpg \
