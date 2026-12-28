@@ -7,7 +7,7 @@ SRC_URI = "${UBOOT_SRC};branch=${SRCBRANCH}"
 
 #UBOOT_SRC ?= "git://github.com/nxp-imx/uboot-imx.git;protocol=https"
 UBOOT_SRC ?= "git://github.com/MYiR-Dev/myir-imx-uboot.git;protocol=https"
-SRCBRANCH = "lf_v2026.04"
+SRCBRANCH = "develop_lf_v2026.04"
 LOCALVERSION ?= "-${SRCBRANCH}"
 SRCREV = "9da59a9488e6b459e95a2f5787f258a525e9de9e"
 
