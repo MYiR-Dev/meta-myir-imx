@@ -28,6 +28,9 @@ do_install:append() {
         # FIXME: weston should be run as weston, not as root
         update_file "User=weston" "User=root" ${D}${systemd_system_unitdir}/weston.service
         update_file "Group=weston" "Group=root" ${D}${systemd_system_unitdir}/weston.service
+        # Decouple Weston from systemd-user-sessions/network.target to speed up graphical boot
+        update_file "Requires=systemd-user-sessions.service" "Wants=seatd.service" ${D}${systemd_system_unitdir}/weston.service
+        update_file "After=systemd-user-sessions.service" "After=seatd.service" ${D}${systemd_system_unitdir}/weston.service
     fi
 }
 
