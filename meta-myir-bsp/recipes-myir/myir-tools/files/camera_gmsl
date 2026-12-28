@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Preview one MAX96722 camera on MYD-JX8MP CSI0 (1-4 correspond to A-D)."""
+import argparse
+import os
+import signal
+import subprocess
+import sys
+
+os.environ.setdefault("XDG_RUNTIME_DIR", "/run/user/0")
+os.environ.setdefault("WAYLAND_DISPLAY", "wayland-0")
+GMSL = '"max96722 1-006b"'
+CSI = '"csis-32e40000.csi"'
+CAPS = "video/x-raw,format=YUY2,width=1920,height=1536,framerate=30/1"
+
+
+def media(*args):
+    return subprocess.check_output(["media-ctl", "-d", "/dev/media0", *args], text=True).strip()
+
+
+def select(ch):
+    media("-R", f"{GMSL} [{ch - 1}/0 -> 4/0 [1]]")
+
+
+def live(device, ch):
+    select(ch)
+    return subprocess.call([
+        "gst-launch-1.0", "-q", "-e", "v4l2src", f"device={device}", "io-mode=dmabuf",
+        "!", CAPS, "!", "textoverlay", f"text={'ABCD'[ch-1]}", "valignment=top", "halignment=left",
+        "shaded-background=true", "font-desc=Sans 24", "!", "fpsdisplaysink",
+        "text-overlay=true", "fps-update-interval=500", "sync=false",
+        "video-sink=imxvideoconvert_g2d composition-meta-enable=true ! "
+        "waylandsink fullscreen=true",
+    ])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("channel", type=int, choices=(1, 2, 3, 4))
+    args = parser.parse_args()
+    device = media("-e", "mxc_isi.0.capture")
+    media("-l", f"{GMSL}:4 -> {CSI}:0 [1]")
+    pads = (CSI, '"crossbar"', '"mxc_isi.0"', '"mxc_isi.1"')
+    media("-V", ",".join(pad + ":0 [fmt:UYVY8_1X16/1920x1536 field:none]" for pad in pads))
+    subprocess.run(["v4l2-ctl", "-d", device,
+                    "--set-fmt-video=width=1920,height=1536,pixelformat=YUYV"], check=True)
+    return live(device, args.channel)
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        pass
+    except (RuntimeError, OSError, subprocess.CalledProcessError) as exc:
+        sys.exit(str(exc))

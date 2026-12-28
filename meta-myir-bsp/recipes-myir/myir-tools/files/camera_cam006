@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+"""Preview a single TP2855 channel on MYD-JX8MP CSI1."""
+import argparse
+import os
+import signal
+import subprocess
+import sys
+
+os.environ.setdefault("XDG_RUNTIME_DIR", "/run/user/0")
+os.environ.setdefault("WAYLAND_DISPLAY", "wayland-0")
+DECODER = '"tp2855 2-0044"'
+CSI = '"csis-32e50000.csi"'
+CAPS = "video/x-raw,format=YUY2,width=1920,height=1080,framerate=25/1"
+
+
+def media(*args):
+    return subprocess.check_output(["media-ctl", "-d", "/dev/media0", *args], text=True).strip()
+
+
+def select(ch):
+    media("-R", f"{DECODER} [{ch}/0 -> 0/0 [1]]")
+
+
+def live(device, ch):
+    select(ch)
+    return subprocess.call([
+        "gst-launch-1.0", "-q", "-e", "v4l2src", f"device={device}", "io-mode=mmap",
+        "!", CAPS, "!", "textoverlay", f"text=CH{ch}", "valignment=top", "halignment=left",
+        "shaded-background=true", "font-desc=Sans 24", "!", "fpsdisplaysink",
+        "text-overlay=true", "fps-update-interval=500", "sync=false",
+        "video-sink=imxvideoconvert_g2d composition-meta-enable=true ! "
+        "waylandsink window-width=1920 window-height=1080",
+    ])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("channel", type=int, choices=(1, 2, 3, 4))
+    args = parser.parse_args()
+    device = media("-e", "mxc_isi.0.capture")
+    media("-l", f"{DECODER}:0 -> {CSI}:0 [1]")
+    media("-V", f"{CSI}:0 [fmt:UYVY8_1X16/1920x1080 field:none]")
+    return live(device, args.channel)
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        pass
+    except (RuntimeError, OSError, subprocess.CalledProcessError) as exc:
+        sys.exit(str(exc))
