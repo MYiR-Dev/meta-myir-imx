@@ -13,7 +13,7 @@ LINUX_IMX_SRC ?= "git://github.com/MYiR-Dev/myir-imx-linux.git;protocol=https;br
 SRCBRANCH = "develop_lf-6.18.y"
 LOCALVERSION = "-lts-${SRCBRANCH}"
 KBRANCH = "${SRCBRANCH}"
-SRCREV = "585172385e1fed7c65b78c224a7a3dd5297f0e8b"
+SRCREV = "9f58c30ba5c8e130afe6e067ffcf389f558ca88b"
 
 
 do_configure[noexec] = "1"

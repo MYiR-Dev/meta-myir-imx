@@ -22,7 +22,7 @@ SRC_URI = "${LINUX_IMX_SRC}"
 LINUX_IMX_SRC ?= "git://github.com/MYiR-Dev/myir-imx-linux.git;protocol=https;branch=${SRCBRANCH}"
 SRCBRANCH = "develop_lf-6.18.y"
 KBRANCH = "${SRCBRANCH}"
-SRCREV = "585172385e1fed7c65b78c224a7a3dd5297f0e8b"
+SRCREV = "9f58c30ba5c8e130afe6e067ffcf389f558ca88b"
 
 
 # PV is defined in the base in linux-imx.inc file and uses the LINUX_VERSION definition
