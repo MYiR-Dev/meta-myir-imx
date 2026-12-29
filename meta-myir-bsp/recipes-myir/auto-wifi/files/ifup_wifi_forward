@@ -17,6 +17,11 @@ WPA_FILE=/etc/wpa_supplicant/wpa_supplicant-forward.conf
 HOSTAPD_FILE=/etc/hostapd_forward.conf
 UDHCPD_FILE=/etc/udhcpd_forward.conf
 
+fail(){
+    echo "ERROR: $*" >&2
+    exit 1
+}
+
 usage(){
     echo "Usage: $0 -sta_ssid <ssid> -sta_passwd <password>"
     echo "              [-ap_ssid <ssid>] [-ap_passwd <password>]"
@@ -31,25 +36,88 @@ usage(){
     exit 1
 }
 
+# Limit cleanup to the board's Wi-Fi clients and hotspot configurations.
+stop_wifi_services(){
+    for service in udhcpc wpa_supplicant hostapd udhcpd; do
+        for pid in $(pgrep -x "$service"); do
+            args=$(tr '\000' ' ' < "/proc/$pid/cmdline") || continue
+            case " $args " in
+                *" -i $WLAN_STA "*|*" -i$WLAN_STA "*|*" -i $WLAN_AP "*|*" -i$WLAN_AP "*|\
+                *" $HOSTAPD_FILE "*|*" $UDHCPD_FILE "*|\
+                *" /etc/myir_hostapd.conf "*|*" /etc/myir_udhcpd.conf "*)
+                    kill "$pid" 2>/dev/null ;;
+            esac
+        done
+    done
+    sleep 1
+}
+
+forward_rules(){
+    iptables -t nat "$1" POSTROUTING -s "$AP_NET" -o "$WLAN_STA" -j MASQUERADE || [ "$1" = -D ] || return 1
+    iptables "$1" FORWARD -i "$WLAN_STA" -o "$WLAN_AP" -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT || [ "$1" = -D ] || return 1
+    iptables "$1" FORWARD -i "$WLAN_AP" -o "$WLAN_STA" -j ACCEPT || [ "$1" = -D ]
+}
+
+check_wifi(){
+    if [ ! -d "/sys/class/net/$WLAN_STA" ]; then
+        release=$(uname -r)
+        if [ ! -d "/lib/modules/$release" ]; then
+            fail "$WLAN_STA missing. Install matching Wi-Fi and netfilter modules in /lib/modules/$release"
+        fi
+        if [ "$1" = start ]; then
+            modprobe brcmfmac || fail "Cannot load brcmfmac for kernel $release"
+            # SDIO firmware initialization can finish after modprobe returns.
+            wait_left=10
+            while [ ! -d "/sys/class/net/$WLAN_STA" ] && [ "$wait_left" -gt 0 ]; do
+                sleep 1
+                wait_left=$((wait_left - 1))
+            done
+        fi
+        [ -d "/sys/class/net/$WLAN_STA" ] ||
+            fail "$WLAN_STA missing. Check brcmfmac, SDIO and firmware (kernel $release)"
+    fi
+}
+
+policy_supported(){
+    ip -4 rule show >/dev/null 2>&1
+}
+
+hotspot_rule(){
+    ip -4 rule "$1" priority 11000 from "$AP_NET" iif "$WLAN_AP" table 100
+}
+
+show_routes(){
+    echo "Board route: $(ip -4 route get 1.1.1.1 2>/dev/null | head -n1)"
+    if [ -n "$1" ]; then
+        echo "Hotspot route: $(ip -4 route get 1.1.1.1 from "${1%.*}.100" iif "$WLAN_AP" 2>/dev/null | head -n1)"
+    fi
+}
+
+remove_forwarding(){
+    forward_rules -D 2>/dev/null
+    if policy_supported && hotspot_rule del 2>/dev/null; then
+        ip -4 route del default dev "$WLAN_STA" proto static table 100 2>/dev/null
+    fi
+    if [ -s /run/ifup_wifi_forward.gw ]; then
+        read -r old_gw < /run/ifup_wifi_forward.gw
+        ip -4 route del default via "$old_gw" dev "$WLAN_STA" proto static metric 5 2>/dev/null
+        rm -f /run/ifup_wifi_forward.gw
+    fi
+}
+
 clean_stage(){
     echo "Cleaning up previous state..."
-    killall udhcpc 2>/dev/null
-    killall wpa_supplicant 2>/dev/null
-    killall hostapd 2>/dev/null
-    killall udhcpd 2>/dev/null
-
-    # Clean policy routing
-    ip rule del from ${AP_IP%.*}.0/24 table 100 2>/dev/null
-    ip route flush table 100 2>/dev/null
-
-    # Clean iptables
-    iptables -t nat -F POSTROUTING 2>/dev/null
-    iptables -t filter -F FORWARD 2>/dev/null
-
-    # Clean interfaces
-    ip link set ${WLAN_STA} down 2>/dev/null
-    ip link set ${WLAN_AP} down 2>/dev/null
-    sleep 1
+    old_ip=$(ip -o -4 addr show dev "$WLAN_AP" scope global 2>/dev/null | awk 'NR==1 {split($4,a,"/");print a[1]}')
+    old_ip=${old_ip:-$AP_IP}
+    AP_NET=${old_ip%.*}.0/24
+    stop_wifi_services
+    remove_forwarding
+    if ip link show dev "$WLAN_AP" >/dev/null 2>&1; then
+        ip link set "$WLAN_AP" down
+        iw dev "$WLAN_AP" del || fail "Cannot remove old $WLAN_AP"
+    fi
+    ip link set "$WLAN_STA" down
+    ip -4 addr flush dev "$WLAN_STA" scope global
 }
 
 enable_wifi(){
@@ -58,10 +126,9 @@ enable_wifi(){
     if [ -d "$RFKILL_SYS_PATH" ]; then
         for i in $(ls ${RFKILL_SYS_PATH}); do
             if [ "${T_HCI}" = "$(cat ${RFKILL_SYS_PATH}${i}/name 2>/dev/null)" ]; then
-                echo 0 > ${RFKILL_SYS_PATH}${i}/state
-                echo "RFKILL: enable ${T_HCI}"
-                sleep 1
-                echo 1 > ${RFKILL_SYS_PATH}${i}/state
+                if [ "$(cat "${RFKILL_SYS_PATH}${i}/state")" = 0 ]; then
+                    echo 1 > "${RFKILL_SYS_PATH}${i}/state" || fail "Cannot unblock $T_HCI"
+                fi
             fi
         done
     fi
@@ -128,7 +195,8 @@ connect_sta(){
     echo ""
     echo "[1/3] Connecting ${WLAN_STA} to ${STA_SSID}..."
 
-    ip link set ${WLAN_STA} up
+    iw dev "$WLAN_STA" set type managed || fail "Cannot switch $WLAN_STA to STA"
+    ip link set "$WLAN_STA" up || fail "Cannot bring up $WLAN_STA"
 
     # Generate wpa_supplicant config
     mkdir -p $(dirname ${WPA_FILE})
@@ -138,12 +206,12 @@ ctrl_interface_group=0
 update_config=1
 
 EOF
-    wpa_passphrase "${STA_SSID}" "${STA_PASSWD}" >> ${WPA_FILE}
+    wpa_passphrase "$STA_SSID" "$STA_PASSWD" >> "$WPA_FILE" || fail "Invalid STA credentials"
 
     # Add freq_list to lock to 2.4GHz (prevents AP from being forced to 5GHz)
     sed -i '/^\tpsk=/a\\tfreq_list=2412 2417 2422 2427 2432 2437 2442 2447 2452 2457 2462 2467 2472 2484' ${WPA_FILE}
 
-    wpa_supplicant -B -i ${WLAN_STA} -c ${WPA_FILE} -D ${DRIVER_NAME} >/dev/null 2>&1
+    wpa_supplicant -B -i "$WLAN_STA" -c "$WPA_FILE" -D "$DRIVER_NAME" || fail "wpa_supplicant failed"
 
     # Wait for connection
     timeout=40
@@ -163,25 +231,35 @@ EOF
         exit 1
     fi
 
-    # Get DHCP
-    udhcpc -i ${WLAN_STA} -n -q >/dev/null 2>&1
-    STA_IP=$(ip addr show ${WLAN_STA} | grep 'inet ' | awk '{print $2}' | cut -d/ -f1)
-    STA_GW=$(ip route show dev ${WLAN_STA} | grep 'default' | awk '{print $3}')
-
-    if [ -z "${STA_IP}" ]; then
-        echo "    ERROR: Failed to get IP on ${WLAN_STA}"
-        exit 1
+    # The board's networkd profile enables DHCP when wlan0 becomes a station.
+    if ! systemctl is-active --quiet systemd-networkd; then
+        udhcpc -i "$WLAN_STA" -n -q || fail "DHCP failed on $WLAN_STA"
     fi
-    echo "    IP: ${STA_IP}, GW: ${STA_GW:-none}"
+    timeout=30
+    while [ "$timeout" -gt 0 ]; do
+        STA_IP=$(ip -o -4 addr show dev "$WLAN_STA" scope global | awk 'NR==1 {split($4,a,"/");print a[1]}')
+        STA_GW=$(ip -4 route show dev "$WLAN_STA" | awk '/^default via / {print $3; exit}')
+        [ -n "$STA_IP" ] && [ -n "$STA_GW" ] && break
+        timeout=$((timeout - 1))
+        sleep 1
+    done
+    [ -n "$STA_IP" ] && [ -n "$STA_GW" ] || fail "No IPv4 address or gateway on $WLAN_STA"
+    echo "    IP: $STA_IP, GW: $STA_GW"
 }
 
 start_ap(){
     echo ""
     echo "[2/3] Starting AP on ${WLAN_AP}..."
 
-    ip link set ${WLAN_AP} up
-    ip addr flush dev ${WLAN_AP} 2>/dev/null
-    ip addr add ${AP_IP}/24 dev ${WLAN_AP}
+    # brcmfmac requires the STA and AP to share a channel.
+    CHAN=$(iw dev "$WLAN_STA" info | awk '$1=="channel" {print $2; exit}')
+    case "$CHAN" in
+        [1-9]|1[0-3]) ;;
+        *) fail "Cannot use STA channel '$CHAN' for the 2.4 GHz AP" ;;
+    esac
+    iw dev "$WLAN_STA" interface add "$WLAN_AP" type __ap || fail "Cannot create $WLAN_AP"
+    ip link set "$WLAN_AP" up || fail "Cannot bring up $WLAN_AP"
+    ip addr add "$AP_IP/24" dev "$WLAN_AP" || fail "Cannot assign $AP_IP to $WLAN_AP"
 
     # Generate hostapd config
     cat > ${HOSTAPD_FILE} << EOF
@@ -189,7 +267,7 @@ interface=${WLAN_AP}
 driver=nl80211
 ssid=${AP_SSID}
 hw_mode=g
-channel=6
+channel=$CHAN
 ieee80211n=1
 ieee80211ac=0
 wmm_enabled=1
@@ -201,16 +279,12 @@ wpa_pairwise=CCMP
 rsn_pairwise=CCMP
 EOF
 
-    hostapd -B ${HOSTAPD_FILE} >/dev/null 2>&1
+    hostapd -B "$HOSTAPD_FILE" || fail "hostapd failed on $WLAN_AP"
     sleep 2
 
-    if ! pgrep hostapd > /dev/null; then
-        echo "    ERROR: hostapd failed to start"
-        exit 1
-    fi
-
-    CHAN=$(iw dev ${WLAN_AP} info 2>/dev/null | grep channel | awk '{print $2}')
-    echo "    SSID: ${AP_SSID}, Channel: ${CHAN}MHz, Password: ${AP_PASSWD}"
+    actual=$(iw dev "$WLAN_AP" info | awk '$1=="channel" {print $2; exit}')
+    [ "$actual" = "$CHAN" ] || fail "AP did not start on channel $CHAN"
+    echo "    SSID: $AP_SSID, Channel: $CHAN (${freq} MHz)"
 
     # Generate DHCP config
     DHCP_START=${AP_IP%.*}.100
@@ -227,7 +301,7 @@ option lease 3600
 EOF
 
     touch /var/run/udhcpd.leases
-    udhcpd ${UDHCPD_FILE} 2>/dev/null
+    udhcpd "$UDHCPD_FILE" || fail "udhcpd failed on $WLAN_AP"
     echo "    DHCP: ${DHCP_START} - ${DHCP_END}"
 }
 
@@ -238,26 +312,42 @@ setup_forward(){
     AP_NET=${AP_IP%.*}.0/24
 
     # Enable IP forwarding
-    echo 1 > /proc/sys/net/ipv4/ip_forward
+    echo 1 > /proc/sys/net/ipv4/ip_forward || fail "Cannot enable IPv4 forwarding"
 
-    # Policy routing: force traffic from AP subnet through STA interface.
-    # This is critical when another interface (e.g. eth1) has a
-    # higher-priority default route.
-    if [ -n "${STA_GW}" ]; then
-        ip rule del from ${AP_NET} table 100 2>/dev/null
-        ip rule add from ${AP_NET} table 100
-        ip route replace default via ${STA_GW} dev ${WLAN_STA} table 100
-        echo "    Policy routing: ${AP_NET} -> ${WLAN_STA} via ${STA_GW}"
+    # Without CONFIG_IP_MULTIPLE_TABLES, even a route for table 100 can
+    # end up in the main table. Check rule support before touching it.
+    if policy_supported; then
+        if [ -n "$(ip -4 route show table 100 2>/dev/null)" ] ||
+           ip -4 rule show | grep -Eq '^11000:|[[:space:]]lookup 100([[:space:]]|$)'; then
+            fail "Routing table 100 or rule priority 11000 is already in use"
+        fi
+        ip -4 route add default via "$STA_GW" dev "$WLAN_STA" proto static table 100 ||
+            fail "Cannot set the STA route in table 100"
+        if ! hotspot_rule add; then
+            ip -4 route del default via "$STA_GW" dev "$WLAN_STA" proto static table 100
+            fail "Cannot route $AP_NET through $WLAN_STA"
+        fi
+        echo "    Policy routing: $WLAN_AP ($AP_NET) -> table 100 -> $WLAN_STA via $STA_GW"
+    else
+        echo "    No policy routing: the board and hotspot share the main routing table."
+        if ! ip -4 route get 1.1.1.1 | grep -qw "$WLAN_STA"; then
+            ip -4 route add default via "$STA_GW" dev "$WLAN_STA" proto static metric 5 ||
+                fail "Cannot prefer $WLAN_STA in the main table"
+            if ! echo "$STA_GW" > /run/ifup_wifi_forward.gw; then
+                ip -4 route del default via "$STA_GW" dev "$WLAN_STA" proto static metric 5
+                fail "Cannot record temporary STA route"
+            fi
+        fi
     fi
-
-    # NAT: masquerade AP subnet traffic through STA interface
-    iptables -t nat -F POSTROUTING 2>/dev/null
-    iptables -t nat -A POSTROUTING -s ${AP_NET} -o ${WLAN_STA} -j MASQUERADE
-
-    # Forward rules
-    iptables -t filter -F FORWARD 2>/dev/null
-    iptables -t filter -A FORWARD -i ${WLAN_STA} -o ${WLAN_AP} -m state --state RELATED,ESTABLISHED -j ACCEPT
-    iptables -t filter -A FORWARD -i ${WLAN_AP} -o ${WLAN_STA} -j ACCEPT
+    route=$(ip -4 route get 1.1.1.1 from "${AP_IP%.*}.100" iif "$WLAN_AP")
+    case " $route " in
+        *" dev $WLAN_STA "*) echo "    Hotspot route: $WLAN_STA via $STA_GW" ;;
+        *) remove_forwarding; fail "Hotspot route does not use $WLAN_STA" ;;
+    esac
+    if ! forward_rules -A; then
+        remove_forwarding
+        fail "Cannot install NAT or forwarding rules"
+    fi
 
     echo "    NAT: ${AP_NET} -> MASQUERADE via ${WLAN_STA}"
     echo "    Forward: ${WLAN_AP} <-> ${WLAN_STA}"
@@ -273,17 +363,41 @@ fi
 
 if [ "$1" = "status" ]; then
     echo "=== WiFi Forward Status ==="
-    echo "STA (${WLAN_STA}): $(ip addr show ${WLAN_STA} 2>/dev/null | grep 'inet ' | awk '{print $2}')"
-    echo "AP  (${WLAN_AP}): $(ip addr show ${WLAN_AP} 2>/dev/null | grep 'inet ' | awk '{print $2}')"
-    echo "hostapd: $(pgrep -c hostapd 2>/dev/null || echo 0) running"
-    echo "udhcpd:  $(pgrep -c udhcpd 2>/dev/null || echo 0) running"
-    echo "NAT:     $(iptables -t nat -L POSTROUTING -n 2>/dev/null | grep -c MASQUERADE) rules"
+    if policy_supported; then
+        echo "Kernel: IPv4 policy routing supported"
+        ip -4 rule show | grep '^11000:' || echo "Hotspot policy rule inactive"
+    else
+        echo "Kernel: IPv4 policy routing unavailable (shared main table)"
+    fi
+    for dev in "$WLAN_STA" "$WLAN_AP"; do
+        info=$(iw dev "$dev" info 2>/dev/null) || { echo "$dev: not present"; continue; }
+        echo "$dev: $(ip -o -4 addr show dev "$dev" | awk '{print $4}')"
+        printf '%s\n' "$info" | awk '$1=="type" || $1=="ssid" || $1=="channel" {print}'
+    done
+    ap_addr=$(ip -o -4 addr show dev "$WLAN_AP" scope global 2>/dev/null | awk 'NR==1 {split($4,a,"/");print a[1]}')
+    show_routes "$ap_addr"
+    if [ -z "$ap_addr" ]; then
+        echo "WiFi forwarding inactive: no IPv4 address on $WLAN_AP"
+        check_wifi || exit 1
+        exit 0
+    fi
+    echo "hostapd: $(pgrep -c -x hostapd) running"
+    echo "udhcpd:  $(pgrep -c -x udhcpd) running"
+    if iptables -t nat -C POSTROUTING -s "${ap_addr%.*}.0/24" -o "$WLAN_STA" -j MASQUERADE 2>/dev/null; then
+        echo "NAT: MASQUERADE via $WLAN_STA"
+    else
+        echo "NAT: rule missing"
+    fi
     echo "ARP:"
     ip neigh show dev ${WLAN_AP} 2>/dev/null
     exit 0
 fi
 
 parse_input_info "$@"
+check_wifi start
+iptables -t nat -S POSTROUTING >/dev/null || fail "IPv4 NAT unavailable on kernel $(uname -r)"
+iptables -S FORWARD >/dev/null || fail "IPv4 forwarding chain unavailable on kernel $(uname -r)"
+umask 077
 clean_stage
 enable_wifi
 connect_sta
@@ -292,6 +406,6 @@ setup_forward
 
 echo ""
 echo "=== Forwarding Ready ==="
-echo "Connect clients to '${AP_SSID}' (password: ${AP_PASSWD})"
+echo "Connect clients to '${AP_SSID}'"
 echo "Stop:  $0 stop"
 echo "Status: $0 status"
