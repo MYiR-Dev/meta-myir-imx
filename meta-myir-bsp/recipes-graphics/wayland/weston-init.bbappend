@@ -32,6 +32,15 @@ do_install:append() {
         update_file "Requires=systemd-user-sessions.service" "Wants=seatd.service" ${D}${systemd_system_unitdir}/weston.service
         update_file "After=systemd-user-sessions.service" "After=seatd.service" ${D}${systemd_system_unitdir}/weston.service
     fi
+
+    if [ -f ${D}${sysconfdir}/default/weston ]; then
+        if ! grep -q "^HOME=" ${D}${sysconfdir}/default/weston; then
+            printf "\nHOME=/root/\n" >> ${D}${sysconfdir}/default/weston
+        fi
+        if ! grep -q "^QT_QPA_PLATFORM=" ${D}${sysconfdir}/default/weston; then
+            printf "QT_QPA_PLATFORM=wayland\n" >> ${D}${sysconfdir}/default/weston
+        fi
+    fi
 }
 
 do_install:append:mx6-nxp-bsp() {
