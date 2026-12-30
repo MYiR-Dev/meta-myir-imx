@@ -5,6 +5,7 @@ SRC_URI = "gitsm://github.com/MYiR-Dev/mxapp.git;protocol=https;branch=MXAPP2-QT
            file://msyh.ttc \
            file://myir.mp4 \
            file://song.mp3 \
+	   file://song.wav \
            file://myir.png \
            file://myir.bmp \
            file://myir.jpg \
@@ -46,6 +47,7 @@ do_install() {
 
     install -d ${D}${datadir}/myir/Music
     install -m 0644 ${UNPACKDIR}/song.mp3 ${D}${datadir}/myir/Music/
+    install -m 0644 ${UNPACKDIR}/song.wav ${D}${datadir}/myir/Music/
 
     install -d ${D}${datadir}/myir/Capture
     install -m 0644 ${UNPACKDIR}/myir.png ${D}${datadir}/myir/Capture/
@@ -58,6 +60,7 @@ FILES:${PN} += "\
     ${datadir}/fonts/ttf/msyh.ttc \
     ${datadir}/myir/Video/myir.mp4 \
     ${datadir}/myir/Music/song.mp3 \
+    ${datadir}/myir/Music/song.wav \
     ${datadir}/myir/Capture/myir.png \
     ${datadir}/myir/Capture/myir.bmp \
     ${datadir}/myir/Capture/myir.jpg \
