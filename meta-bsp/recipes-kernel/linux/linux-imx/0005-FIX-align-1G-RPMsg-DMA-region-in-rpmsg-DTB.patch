@@ -1,0 +1,15 @@
+--- a/arch/arm64/boot/dts/myir/mys-imx8mm-evk-rpmsg-1g.dts
++++ b/arch/arm64/boot/dts/myir/mys-imx8mm-evk-rpmsg-1g.dts
+@@ -25,10 +25,10 @@
+ 			reg = <0 0x7c000000 0 0x1000000>;
+ 		};
+ 
+-		rpmsg_dma_reserved:rpmsg_dma@0x7b400000 {
++		rpmsg_dma_reserved:rpmsg_dma@0x7b800000 {
+ 			compatible = "shared-dma-pool";
+ 			no-map;
+-			reg = <0 0x7b400000 0 0x100000>;
++			reg = <0 0x7b800000 0 0x100000>;
+ 		};
+ 
+ 		linux,cma {

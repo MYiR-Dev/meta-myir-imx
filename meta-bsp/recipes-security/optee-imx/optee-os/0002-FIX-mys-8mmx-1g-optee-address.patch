@@ -1,0 +1,16 @@
+--- a/core/arch/arm/plat-imx/platform_config.h
++++ b/core/arch/arm/plat-imx/platform_config.h
+@@ -75,8 +75,13 @@
+ #if defined(CFG_MX8MQ) || defined(CFG_MX8MM) || defined(CFG_MX8MN)
+ #define DRAM0_NSEC_BASE CFG_DRAM_BASE
+ #define DRAM0_NSEC_SIZE (CFG_TZDRAM_START - CFG_DRAM_BASE)
++#if (CFG_DDR_SIZE > 0x40000000)
+ #define DRAM1_NSEC_BASE (CFG_TZDRAM_START + 0x2000000)
+ #define DRAM1_NSEC_SIZE ((CFG_DRAM_BASE - DRAM1_NSEC_BASE) + CFG_DDR_SIZE)
++#else
++#define DRAM1_NSEC_BASE 0
++#define DRAM1_NSEC_SIZE 0
++#endif
+ #endif
+ 
+ #if defined(CFG_IMX_DEK_HAB) && !defined(DRAM0_NSEC_SIZE)

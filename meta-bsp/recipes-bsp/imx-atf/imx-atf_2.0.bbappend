@@ -36,3 +36,4 @@ do_deploy_append () {
         install -m 0644 ${S}/build-optee/${PLATFORM}/release/bl31.bin ${DEPLOYDIR}/${BOOT_TOOLS}/bl31-${PLATFORM}.bin-optee
     fi
 }
+SRC_URI_append_mys-8mmx-1g = " file://0002-FIX-mys-8mmx-1g-optee-address.patch"

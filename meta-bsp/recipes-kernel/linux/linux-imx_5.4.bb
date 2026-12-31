@@ -17,8 +17,8 @@ LOCALVERSION = "-2.0.0"
 KERNEL_SRC ?= "git://github.com/MYiR-Dev/myir-imx-linux.git;protocol=https"
 SRC_URI = "${KERNEL_SRC};branch=${KERNEL_BRANCH}"
 
-SRCREV = "d8e3e0ca1d249435669a3baf3c4b985cdb10edc0"
-#SRCREV = "${AUTOREV}"
+#SRCREV = "d8e3e0ca1d249435669a3baf3c4b985cdb10edc0"
+SRCREV = "6d8659558238a324698077562ce2c3cd3c1043ff"
 
 
 FILES_${KERNEL_PACKAGE_NAME}-base += "${nonarch_base_libdir}/modules/${KERNEL_VERSION}/modules.builtin.modinfo "
@@ -75,3 +75,6 @@ do_merge_delta_config() {
 addtask merge_delta_config before do_preconfigure after do_copy_defconfig
 
 COMPATIBLE_MACHINE = "(mx6|mx7|mx8)"
+
+SRC_URI_append_mys-8mmx-1g = " file://0004-FIX-add-1G-RPMsg-memory-layout-to-v20-dts.patch"
+SRC_URI_append_mys-8mmx-1g += " file://0005-FIX-align-1G-RPMsg-DMA-region-in-rpmsg-DTB.patch"

@@ -1,0 +1,8 @@
+diff --git a/arch/arm64/boot/dts/myir/mys-imx8mm-evk-rpmsg-1g.dts b/arch/arm64/boot/dts/myir/mys-imx8mm-evk-rpmsg-1g.dts
+--- a/arch/arm64/boot/dts/myir/mys-imx8mm-evk-rpmsg-1g.dts
++++ b/arch/arm64/boot/dts/myir/mys-imx8mm-evk-rpmsg-1g.dts
+@@ -20,6 +20,7 @@
+ 		ranges;
++		/delete-node/ rpmsg@0xb8000000;
+ 
+ 		m4_reserved: m4@0x7c000000 {

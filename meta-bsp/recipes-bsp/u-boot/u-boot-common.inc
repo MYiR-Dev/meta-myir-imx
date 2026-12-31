@@ -16,7 +16,7 @@ SRCBRANCH = "develop"
 SRC_URI = "${UBOOT_SRC};branch=${SRCBRANCH} \
 "
 
-SRCREV = "a4aee9ab38dfee05b95c8c9d99c989802572dc14"
-#SRCREV = "${AUTOREV}"
+#SRCREV = "a4aee9ab38dfee05b95c8c9d99c989802572dc14"
+SRCREV = "a6118bb61e28b8c6cd72bec7309dda3b9f7a9b43"
 
 S = "${WORKDIR}/git"

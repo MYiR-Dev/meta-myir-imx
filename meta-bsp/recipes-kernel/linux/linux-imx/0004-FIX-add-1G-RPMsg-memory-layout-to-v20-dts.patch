@@ -1,0 +1,45 @@
+--- a/arch/arm64/boot/dts/myir/mys-imx8mm-lt8912-atk-10-1-v20.dts
++++ b/arch/arm64/boot/dts/myir/mys-imx8mm-lt8912-atk-10-1-v20.dts
+@@ -4,6 +4,7 @@
+  
+ #include "mys-imx8mm-evk-v20.dts"
+ /{
++#include "mys-imx8mm-1g-rpmsg-reserve.dtsi"
+ 	lvds_backlight0: lvds_backlight@0 {
+ 		compatible = "pwm-backlight";
+ 		pwms = <&pwm1 0 5000000 0>;
+--- a/arch/arm64/boot/dts/myir/mys-imx8mm-lt8912-hontron-7-v20.dts
++++ b/arch/arm64/boot/dts/myir/mys-imx8mm-lt8912-hontron-7-v20.dts
+@@ -4,6 +4,7 @@
+  
+ #include "mys-imx8mm-evk-v20.dts"
+ /{
++#include "mys-imx8mm-1g-rpmsg-reserve.dtsi"
+ 	lvds_backlight0: lvds_backlight@0 {
+ 		compatible = "pwm-backlight";
+ 		pwms = <&pwm1 0 5000000 0>;
+--- /dev/null
++++ b/arch/arm64/boot/dts/myir/mys-imx8mm-1g-rpmsg-reserve.dtsi
+@@ -0,0 +1,22 @@
++reserved-memory {
++    #address-cells = <2>;
++    #size-cells = <2>;
++    ranges;
++    /delete-node/ rpmsg@0xb8000000;
++    m4_reserved: m4@0x7c000000 {
++        no-map;
++        reg = <0 0x7c000000 0 0x1000000>;
++    };
++    rpmsg_dma_reserved: rpmsg_dma@0x7b800000 {
++        compatible = "shared-dma-pool";
++        no-map;
++        reg = <0 0x7b800000 0 0x100000>;
++    };
++    linux,cma {
++        compatible = "shared-dma-pool";
++        reusable;
++        size = <0 0x08000000>;
++        alloc-ranges = <0 0x40000000 0 0x38000000>;
++        linux,cma-default;
++    };
++};

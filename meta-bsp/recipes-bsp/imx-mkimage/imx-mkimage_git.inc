@@ -11,3 +11,4 @@ S = "${WORKDIR}/git"
 
 BOOT_TOOLS = "imx-boot-tools"
 SYSROOT_DIRS += "/boot"
+SRC_URI_append_mys-8mmx-1g = " file://0002-FIX-mys-8mmx-1g-optee-address.patch"
